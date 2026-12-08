@@ -59,7 +59,7 @@
 .xmas__halo{position:absolute;inset:6px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle,rgba(255,233,166,.95) 0%,rgba(255,206,99,.45) 38%,rgba(255,206,99,0) 70%);
   animation:xmasHalo 3.4s ease-in-out infinite}
-.xmas__star{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-36px 0 0 -34px;
+.xmas__star{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-28px 0 0 -34px;
   filter:drop-shadow(0 6px 10px rgba(150,90,10,.35));animation:xmasFloat 4.2s ease-in-out infinite}
 .xmas__glint{transform-box:fill-box;animation:xmasGlint 6.5s ease-in-out infinite}
 .xmas__hat{transform-box:fill-box;transform-origin:25% 95%;animation:xmasHatTilt 4.2s ease-in-out infinite}
@@ -129,7 +129,7 @@ body.menu-open .xmas,body.menu-open .xmas-card,
 body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-events:none!important}
 @media (max-width:768px){
   .xmas{left:10px;bottom:calc(80px + env(safe-area-inset-bottom));width:74px;height:74px}
-  .xmas__star{width:56px;height:56px;margin:-30px 0 0 -28px}
+  .xmas__star{width:56px;height:56px;margin:-23px 0 0 -28px}
   .xmas__tag{display:none}
   .xmas-card{left:10px;right:10px;width:auto;max-width:420px;bottom:calc(164px + env(safe-area-inset-bottom))}
   .xmas-card__sky{height:118px}
@@ -165,30 +165,58 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
   /* The faceted gold star (SVG)                                        */
   /* ------------------------------------------------------------------ */
   let uid = 0;
-  /** A Santa hat sitting on the star's top point, leaning right with a floppy tip. */
-  const santaHat = (id) => `
+  /**
+   * A realistic Santa hat on the star's top point: a velvet cone (sheen, a
+   * deep crease where the tip folds over, wrinkles above the brim), a fluffy
+   * fur brim and pom-pom (fuzzy edges + fur texture), and a soft shadow cast
+   * onto the star. `id` is the star's id prefix (its clip path is `${id}c`).
+   */
+  const santaHat = (id) => {
+    const cone = 'M31 23.5 C31.5 6 40 -10 54 -14 C66 -17 80 -10 86 -1 C89 4 90.6 9 89.6 14 C85.6 8.5 80.6 5.6 74.6 6.6 C70.6 7.6 68.6 12.6 69 23.5 Z';
+    const brim = 'M26.5 22.5 Q50 16 73.5 22.5 Q78.6 26.8 73.5 31.2 Q50 37.2 26.5 31.2 Q21.4 26.8 26.5 22.5 Z';
+    return `
   <defs>
-    <linearGradient id="${id}hr" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f25a50"/><stop offset=".55" stop-color="#d22f2a"/><stop offset="1" stop-color="#981616"/>
+    <linearGradient id="${id}hv" x1="0" y1="0" x2="1" y2=".35">
+      <stop offset="0" stop-color="#ea3a31"/><stop offset=".45" stop-color="#c91f1c"/><stop offset="1" stop-color="#780b0b"/>
     </linearGradient>
-    <linearGradient id="${id}hf" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ea"/>
-    </linearGradient>
-    <radialGradient id="${id}hp" cx="38%" cy="35%" r="65%">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dce5"/>
+    <radialGradient id="${id}hs" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff8a7d" stop-opacity=".6"/><stop offset="1" stop-color="#ff8a7d" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="${id}fb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f4f5f9"/><stop offset="1" stop-color="#c5cad6"/>
+    </linearGradient>
+    <radialGradient id="${id}pp" cx="36%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eff1f6"/><stop offset="1" stop-color="#b6bcc9"/>
+    </radialGradient>
+    <clipPath id="${id}cc"><path d="${cone}"/></clipPath>
+    <filter id="${id}b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.9"/></filter>
+    <filter id="${id}b1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".7"/></filter>
+    <filter id="${id}fur" x="-20%" y="-35%" width="140%" height="170%">
+      <feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="9" result="n2"/>
+      <feColorMatrix in="n2" type="matrix" values="0 0 0 0 .6  0 0 0 0 .63  0 0 0 0 .72  0 0 0 -2.2 1.25" result="speck"/>
+      <feComposite in="speck" in2="d" operator="in" result="speckIn"/>
+      <feBlend in="speckIn" in2="d" mode="multiply"/>
+    </filter>
   </defs>
-  <g class="xmas__hat">
-    <ellipse cx="50" cy="27.5" rx="13" ry="3.2" fill="#8a5a14" opacity=".35"/>
-    <path d="M38.5 21.5 C40 9 49 0.5 60 -0.5 C70.5 -1.5 78.5 4 81 11.5 C75.5 6.5 68.5 8 63.8 13.8 C62.4 16.2 61.8 18.6 61.6 21.5 Z" fill="url(#${id}hr)"/>
-    <path d="M44 19.5 C46 10 52.5 4.2 61 3" fill="none" stroke="#ff8a80" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
-    <path d="M64 13.5 C67.5 9.5 73 8.2 78 10.6" fill="none" stroke="#7d0f10" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>
-    <rect x="35.5" y="18.5" width="29" height="9" rx="4.5" fill="url(#${id}hf)"/>
-    <path d="M38 21 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".9"/>
-    <path d="M37.5 25.5 h25" stroke="#c9ced9" stroke-width="1" stroke-linecap="round" opacity=".7"/>
-    <g class="xmas__pom"><circle cx="81.5" cy="12.5" r="5.8" fill="url(#${id}hp)"/>
-      <circle cx="79.8" cy="10.6" r="1.6" fill="#fff" opacity=".9"/></g>
-  </g>`;
+  <ellipse cx="51" cy="39" rx="22" ry="5.5" fill="#5a3306" opacity=".6" filter="url(#${id}b2)" clip-path="url(#${id}c)"/>
+  <g transform="translate(0 4.5) rotate(7 50 27)"><g class="xmas__hat">
+    <path d="${cone}" fill="url(#${id}hv)"/>
+    <g clip-path="url(#${id}cc)">
+      <ellipse cx="43" cy="2" rx="11" ry="19" fill="url(#${id}hs)"/>
+      <path d="M35.5 19 C36.5 5 43 -6 53 -10.5" fill="none" stroke="#ff958a" stroke-width="3" opacity=".5" filter="url(#${id}b2)"/>
+      <path d="M64 23 C63 10 66 3 72.5 0.5" fill="none" stroke="#4f0607" stroke-width="7" opacity=".45" filter="url(#${id}b2)"/>
+      <path d="M62.5 5.5 C68.5 -1.5 77 -4.5 85.5 -1" fill="none" stroke="#3f0405" stroke-width="5" opacity=".75" filter="url(#${id}b2)"/>
+      <path d="M72 7 C79 5.5 85 8 90 15" fill="none" stroke="#3f0405" stroke-width="5" opacity=".5" filter="url(#${id}b2)"/>
+      <path d="M38 19.5 C43 15.5 48.5 15 54 16.8 M57 18.5 C60 16 63.5 15.6 66.5 17" fill="none" stroke="#5f0909" stroke-width="1.4" opacity=".5" filter="url(#${id}b1)"/>
+      <rect x="24" y="16.5" width="52" height="8" fill="#3a0405" opacity=".5" filter="url(#${id}b2)"/>
+    </g>
+    <ellipse cx="86" cy="19.5" rx="7" ry="3.5" fill="#2e0203" opacity=".25" filter="url(#${id}b2)"/>
+    <g class="xmas__pom"><circle cx="89.6" cy="15.5" r="8.4" fill="url(#${id}pp)" filter="url(#${id}fur)"/></g>
+    <path d="${brim}" fill="url(#${id}fb)" filter="url(#${id}fur)"/>
+  </g></g>`;
+  };
 
   const starSvg = (cls, { hat = true } = {}) => {
     uid += 1;
@@ -287,10 +315,10 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
       <svg class="xmas-card__scene" viewBox="0 0 120 120" aria-hidden="true">
         <defs><linearGradient id="xmasBeam" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffe7a1" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a1" stop-opacity="0"/></linearGradient></defs>
-        <path d="M60 34 L22 100 L98 100 Z" fill="url(#xmasBeam)"/>
+        <path d="M60 46 L24 100 L96 100 Z" fill="url(#xmasBeam)"/>
         <path d="M18 98 Q39 88 60 97 Q81 88 102 98 L102 104 Q81 95 60 104 Q39 95 18 104 Z" fill="none" stroke="#f6d98f" stroke-width="2.2" stroke-linejoin="round"/>
         <path d="M60 97 L60 104 M26 96.5 Q40 91 55 96 M65 96 Q80 91 94 96.5" fill="none" stroke="#f6d98f" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
-        <g transform="translate(36 6) scale(.48)">${starSvg('').replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '')}</g>
+        <g transform="translate(36 17) scale(.48)">${starSvg('').replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '')}</g>
       </svg>
     </div>
     <button type="button" class="xmas-card__close" aria-label="Close Christmas message">×</button>
