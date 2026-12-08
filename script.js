@@ -347,3 +347,23 @@ $$('.faq-question').forEach(btn => {
 window.addEventListener('load', () => {
     document.body.classList.add('loaded');
 });
+
+/* ---------- Seasonal: Christmas star (1 December – 6 January only) ----------
+   Loads christmas.js only in season, so it costs nothing the rest of the year.
+   Preview any time with ?xmas=1. To retire it, delete christmas.js and this block. */
+(function loadChristmasStar() {
+    const today = new Date();
+    const inSeason = today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6);
+    const query = window.location.search;
+    if (/[?&]xmas=0\b/.test(query)) return;
+    if (!inSeason && !/[?&]xmas=1\b/.test(query)) return;
+    const start = () => {
+        const s = document.createElement('script');
+        s.src = 'christmas.js';
+        s.async = true;
+        document.body.appendChild(s);
+    };
+    // After the page has finished loading, so it never slows the page down
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+})();
