@@ -62,10 +62,12 @@
 .xmas__star{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-36px 0 0 -34px;
   filter:drop-shadow(0 6px 10px rgba(150,90,10,.35));animation:xmasFloat 4.2s ease-in-out infinite}
 .xmas__glint{transform-box:fill-box;animation:xmasGlint 6.5s ease-in-out infinite}
+.xmas__hat{transform-box:fill-box;transform-origin:25% 95%;animation:xmasHatTilt 4.2s ease-in-out infinite}
+.xmas__pom{transform-box:fill-box;transform-origin:center;animation:xmasPom 2.1s ease-in-out infinite}
 .xmas__twinkle{position:absolute;width:14px;height:14px;pointer-events:none;animation:xmasTwinkle 2.6s ease-in-out infinite}
-.xmas__twinkle--a{right:6px;top:4px}
-.xmas__twinkle--b{left:2px;top:30px;width:10px;height:10px;animation-delay:1.1s}
-.xmas__twinkle--c{right:0;bottom:18px;width:9px;height:9px;animation-delay:1.9s}
+.xmas__twinkle--a{left:4px;top:10px}
+.xmas__twinkle--b{right:0;top:46px;width:10px;height:10px;animation-delay:1.1s}
+.xmas__twinkle--c{left:6px;bottom:12px;width:9px;height:9px;animation-delay:1.9s}
 .xmas__ring{position:absolute;inset:8px;border-radius:50%;border:2px solid rgba(255,206,99,.8);opacity:0;pointer-events:none}
 .xmas.is-idle .xmas__ring{animation:xmasRipple 9s ease-out 2s infinite}
 .xmas__burst{position:absolute;inset:-30px;border-radius:50%;pointer-events:none;opacity:0;
@@ -138,6 +140,8 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
 @keyframes xmasHalo{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
 @keyframes xmasFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
 @keyframes xmasGlint{0%,62%{transform:translateX(-90px) skewX(-20deg)}80%,100%{transform:translateX(90px) skewX(-20deg)}}
+@keyframes xmasHatTilt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+@keyframes xmasPom{0%,100%{transform:translate(0,0)}50%{transform:translate(.6px,1.6px)}}
 @keyframes xmasTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 @keyframes xmasRipple{0%{opacity:.9;transform:scale(.85)}14%{opacity:0;transform:scale(1.9)}100%{opacity:0;transform:scale(1.9)}}
 @keyframes xmasBurst{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(2.2)}}
@@ -148,7 +152,7 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
 @keyframes xmasFall{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(150px)}}
 @media (prefers-reduced-motion:reduce){
   .xmas,.xmas-card,.xmas-card__line,.xmas__tag{transition:none}
-  .xmas__rays,.xmas__halo,.xmas__star,.xmas__glint,.xmas__twinkle,.xmas.is-idle .xmas__ring,
+  .xmas__rays,.xmas__halo,.xmas__star,.xmas__glint,.xmas__hat,.xmas__pom,.xmas__twinkle,.xmas.is-idle .xmas__ring,
   .xmas-card__dot,.xmas-card__fall{animation:none}
   .xmas__twinkle,.xmas-card__fall{display:none}
 }`;
@@ -161,7 +165,32 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
   /* The faceted gold star (SVG)                                        */
   /* ------------------------------------------------------------------ */
   let uid = 0;
-  const starSvg = (cls) => {
+  /** A Santa hat sitting on the star's top point, leaning right with a floppy tip. */
+  const santaHat = (id) => `
+  <defs>
+    <linearGradient id="${id}hr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f25a50"/><stop offset=".55" stop-color="#d22f2a"/><stop offset="1" stop-color="#981616"/>
+    </linearGradient>
+    <linearGradient id="${id}hf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ea"/>
+    </linearGradient>
+    <radialGradient id="${id}hp" cx="38%" cy="35%" r="65%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dce5"/>
+    </radialGradient>
+  </defs>
+  <g class="xmas__hat">
+    <ellipse cx="50" cy="27.5" rx="13" ry="3.2" fill="#8a5a14" opacity=".35"/>
+    <path d="M38.5 21.5 C40 9 49 0.5 60 -0.5 C70.5 -1.5 78.5 4 81 11.5 C75.5 6.5 68.5 8 63.8 13.8 C62.4 16.2 61.8 18.6 61.6 21.5 Z" fill="url(#${id}hr)"/>
+    <path d="M44 19.5 C46 10 52.5 4.2 61 3" fill="none" stroke="#ff8a80" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+    <path d="M64 13.5 C67.5 9.5 73 8.2 78 10.6" fill="none" stroke="#7d0f10" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>
+    <rect x="35.5" y="18.5" width="29" height="9" rx="4.5" fill="url(#${id}hf)"/>
+    <path d="M38 21 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0 q2 -1.6 4 0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".9"/>
+    <path d="M37.5 25.5 h25" stroke="#c9ced9" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+    <g class="xmas__pom"><circle cx="81.5" cy="12.5" r="5.8" fill="url(#${id}hp)"/>
+      <circle cx="79.8" cy="10.6" r="1.6" fill="#fff" opacity=".9"/></g>
+  </g>`;
+
+  const starSvg = (cls, { hat = true } = {}) => {
     uid += 1;
     const id = `xmasStar${uid}`;
     const cx = 50;
@@ -192,7 +221,7 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
     const outline = [];
     outer.forEach((p, i) => { outline.push(f(p), f(inner[i])); });
     return `
-<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+<svg class="${cls}" viewBox="0 0 100 100" style="overflow:visible" aria-hidden="true" focusable="false">
   <defs>
     <clipPath id="${id}c"><polygon points="${outline.join(' ')}"/></clipPath>
     <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
@@ -207,6 +236,7 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
     <rect class="xmas__glint" x="20" y="-10" width="22" height="130" fill="url(#${id}g)"/>
   </g>
   <polygon points="${outline.join(' ')}" fill="none" stroke="#fff3c8" stroke-opacity=".7" stroke-width="1" stroke-linejoin="round"/>
+  ${hat ? santaHat(id) : ''}
 </svg>`;
   };
   const sparkleSvg = (cls, fill = '#fff6d6') => `<svg class="${cls}" viewBox="0 0 20 20" aria-hidden="true">
@@ -369,7 +399,9 @@ body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-e
       const x = u * u * sx + 2 * u * t * qx + t * t * ex;
       const y = u * u * sy + 2 * u * t * qy + t * t * ey;
       const scale = 0.75 + Math.sin(raw * Math.PI) * 0.45;
-      flyer.style.transform = `translate(${x}px, ${y}px) rotate(${raw * -540}deg) scale(${scale})`;
+      // leans into its path (no spinning, so the Santa hat stays on top)
+      const lean = -16 * (1 - raw) + Math.sin(raw * Math.PI * 3) * 5;
+      flyer.style.transform = `translate(${x}px, ${y}px) rotate(${lean.toFixed(2)}deg) scale(${scale})`;
       // trail of light along the path
       const dist = Math.hypot(x - lastX, y - lastY);
       const count = Math.min(5, Math.ceil(dist / 9));
