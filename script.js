@@ -357,13 +357,17 @@ window.addEventListener('load', () => {
     const query = window.location.search;
     if (/[?&]xmas=0\b/.test(query)) return;
     if (!inSeason && !/[?&]xmas=1\b/.test(query)) return;
+    let started = false;
     const start = () => {
+        if (started) return;
+        started = true;
         const s = document.createElement('script');
         s.src = 'christmas.js';
         s.async = true;
         document.body.appendChild(s);
     };
-    // After the page has finished loading, so it never slows the page down
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
+    // Shortly after the page appears (not waiting for embedded videos), so it
+    // is seen straight away without competing with the page's own loading
+    window.setTimeout(start, 900);
+    window.addEventListener('load', () => window.setTimeout(start, 200), { once: true });
 })();

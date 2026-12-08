@@ -1,16 +1,18 @@
 /**
  * Literacy of Love — seasonal Christmas star (temporary).
  *
- * A small animated star in a Santa hat, holding a book, that greets visitors
- * with a rotating Christmas message and a "Give hope" link.
+ * On a visitor's first page a golden star shoots across the screen, lands in
+ * the corner with a burst of light and opens a Christmas card with a rotating
+ * message and "Give hope" / "Sponsor a child" links. Afterwards the star stays
+ * in the corner (rays, glint, a gentle pulse) with a "Merry Christmas" tag.
  *
- * It is loaded by script.js only from 1 December to 6 January, so it costs
+ * script.js loads this file only from 1 December to 6 January, so it costs
  * nothing the rest of the year. To remove it for good, delete this file and
  * the "Seasonal: Christmas star" block in script.js.
- * Preview any time of year with ?xmas=1 on any page.
+ * Preview any time of year with ?xmas=1 on any page; switch off with ?xmas=0.
  */
 (function christmasStar() {
-  if (document.querySelector('.xmas-star')) return;
+  if (document.querySelector('.xmas')) return;
 
   const now = new Date();
   const season = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
@@ -29,147 +31,253 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const page = window.location.pathname.split('/').pop().replace('.html', '') || 'index';
   const onDonatePage = page === 'donate';
+  const firstPage = store('sessionStorage', GREET_KEY) !== '1';
 
   const LINES = [
     'The best gift this Christmas is hope. Give a child the gift of education.',
     '“For unto us a child is born.” Help a child in Uganda learn and shine this Christmas.',
     'Every ounce of love causes a ripple of change. Be the reason a child smiles this Christmas.',
     'Joy to the world — and a school book in every child’s hands.',
-    'Merry Christmas from all of us at The Heart in Uganda!',
+    'Merry Christmas from all of us at The Heart in Uganda.',
   ];
 
-  /* ---------- Styles ---------- */
+  /* ------------------------------------------------------------------ */
+  /* Styles                                                             */
+  /* ------------------------------------------------------------------ */
   const css = `
-.xmas-star{position:fixed;left:18px;bottom:18px;z-index:950;width:84px;height:84px;padding:0;border:0;
-  background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  opacity:0;transform:scale(.4) translateY(30px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,1.4,.4,1)}
-.xmas-star.is-in{opacity:1;transform:none}
-.xmas-star:focus-visible{outline:3px solid var(--honey-300,#f0c878);outline-offset:4px;border-radius:50%}
-.xmas-star__body{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(217,154,58,.45));
-  animation:xmasBob 3.2s ease-in-out infinite}
-.xmas-star__glow{animation:xmasGlow 2.6s ease-in-out infinite}
-.xmas-star__eyes{transform-box:fill-box;transform-origin:center;animation:xmasBlink 5s infinite}
-.xmas-star__hat{transform-box:fill-box;transform-origin:20% 100%;animation:xmasHat 3.2s ease-in-out infinite}
-.xmas-star:hover .xmas-star__body{animation-duration:1.4s}
-.xmas-sparkle{position:fixed;z-index:951;width:14px;height:14px;pointer-events:none;
-  animation:xmasSparkle 1.1s ease-out forwards}
-.xmas-bubble{position:fixed;left:18px;bottom:114px;z-index:952;width:min(310px,calc(100vw - 36px));
-  padding:1.05rem 1.1rem 1rem;background:#fff;color:var(--ink-900,#0f1b2d);border-radius:18px;
-  box-shadow:0 18px 40px rgba(15,27,45,.22),0 2px 6px rgba(15,27,45,.08);
-  font-family:var(--font-sans,system-ui,sans-serif);opacity:0;transform:translateY(12px) scale(.96);
-  transform-origin:28px 100%;transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.2,.4,1);pointer-events:none}
-.xmas-bubble.is-open{opacity:1;transform:none;pointer-events:auto}
-.xmas-bubble::before{content:'';position:absolute;inset:0 0 auto 0;height:6px;border-radius:18px 18px 0 0;
-  background:repeating-linear-gradient(90deg,#c8302c 0 14px,#fff 14px 20px,#2f7a3b 20px 34px,#fff 34px 40px)}
-.xmas-bubble::after{content:'';position:absolute;left:30px;bottom:-9px;width:18px;height:18px;background:#fff;
-  transform:rotate(45deg);border-radius:0 0 4px 0;box-shadow:4px 4px 6px rgba(15,27,45,.06)}
-.xmas-bubble__close{position:absolute;top:10px;right:8px;width:30px;height:30px;border:0;border-radius:50%;
-  background:transparent;color:#6b7280;font-size:1.25rem;line-height:1;cursor:pointer}
-.xmas-bubble__close:hover{background:#f3f4f6;color:#0f1b2d}
-.xmas-bubble__kicker{margin:.2rem 0 .35rem;font-family:var(--font-display,Georgia,serif);font-size:1.2rem;
-  font-weight:600;color:#c8302c;padding-right:1.6rem}
-.xmas-bubble__line{margin:0 0 .85rem;font-size:.92rem;line-height:1.5;min-height:4.1em;transition:opacity .4s ease}
-.xmas-bubble__line.is-fading{opacity:0}
-.xmas-bubble__actions{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
-.xmas-bubble__cta{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1rem;border-radius:999px;
-  background:var(--accent,#e8553d);color:#fff;font-weight:600;font-size:.88rem;text-decoration:none;
-  box-shadow:0 6px 16px rgba(232,85,61,.28)}
-.xmas-bubble__cta:hover{background:var(--accent-hover,#d4442d)}
-.xmas-bubble__hide{border:0;background:none;padding:.3rem 0;color:#6b7280;font-size:.78rem;text-decoration:underline;cursor:pointer}
-body.menu-open .xmas-star,body.menu-open .xmas-bubble,
-body.sim-in-view .xmas-star,body.sim-in-view .xmas-bubble{opacity:0!important;pointer-events:none!important}
+.xmas{position:fixed;left:22px;bottom:22px;z-index:950;width:92px;height:92px;
+  transition:opacity .45s ease,transform .45s ease}
+.xmas[hidden]{display:none}
+.xmas.is-waiting{opacity:0;transform:scale(.6);pointer-events:none}
+.xmas__badge{position:absolute;inset:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.xmas__badge:focus-visible{outline:3px solid #f0c878;outline-offset:3px}
+.xmas__rays{position:absolute;inset:-14px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,214,120,.55) 0deg 5deg,rgba(255,214,120,0) 5deg 20deg);
+  -webkit-mask:radial-gradient(circle,#000 22%,transparent 68%);mask:radial-gradient(circle,#000 22%,transparent 68%);
+  animation:xmasSpin 28s linear infinite}
+.xmas__halo{position:absolute;inset:6px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,233,166,.95) 0%,rgba(255,206,99,.45) 38%,rgba(255,206,99,0) 70%);
+  animation:xmasHalo 3.4s ease-in-out infinite}
+.xmas__star{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-36px 0 0 -34px;
+  filter:drop-shadow(0 6px 10px rgba(150,90,10,.35));animation:xmasFloat 4.2s ease-in-out infinite}
+.xmas__glint{transform-box:fill-box;animation:xmasGlint 6.5s ease-in-out infinite}
+.xmas__twinkle{position:absolute;width:14px;height:14px;pointer-events:none;animation:xmasTwinkle 2.6s ease-in-out infinite}
+.xmas__twinkle--a{right:6px;top:4px}
+.xmas__twinkle--b{left:2px;top:30px;width:10px;height:10px;animation-delay:1.1s}
+.xmas__twinkle--c{right:0;bottom:18px;width:9px;height:9px;animation-delay:1.9s}
+.xmas__ring{position:absolute;inset:8px;border-radius:50%;border:2px solid rgba(255,206,99,.8);opacity:0;pointer-events:none}
+.xmas.is-idle .xmas__ring{animation:xmasRipple 9s ease-out 2s infinite}
+.xmas__burst{position:absolute;inset:-30px;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(255,248,220,1) 0%,rgba(255,214,120,.75) 30%,rgba(255,214,120,0) 68%)}
+.xmas.is-landing .xmas__burst{animation:xmasBurst .9s ease-out forwards}
+.xmas.is-landing .xmas__star{animation:xmasLand .7s cubic-bezier(.2,1.6,.4,1) forwards,xmasFloat 4.2s ease-in-out .7s infinite}
+.xmas__tag{position:absolute;left:84px;top:50%;display:flex;align-items:center;gap:.45rem;white-space:nowrap;
+  margin-top:-17px;height:34px;padding:0 .95rem 0 .8rem;border:1px solid rgba(240,200,120,.55);border-radius:999px;
+  background:linear-gradient(135deg,#13233c,#0b1628);color:#f6d98f;cursor:pointer;
+  font:600 .8rem/1 var(--font-sans,system-ui,sans-serif);letter-spacing:.02em;
+  box-shadow:0 8px 22px rgba(11,22,40,.35);opacity:0;transform:translateX(-10px);pointer-events:none;
+  transition:opacity .4s ease .1s,transform .4s ease .1s}
+.xmas__tag::before{content:'';width:7px;height:7px;border-radius:50%;background:#f6c453;box-shadow:0 0 8px 2px rgba(246,196,83,.8)}
+.xmas.is-idle:not(.is-open) .xmas__tag{opacity:1;transform:none;pointer-events:auto}
+.xmas__tag:hover{color:#fff2c6;border-color:rgba(246,196,83,.9)}
+.xmas-flyer{position:fixed;left:0;top:0;z-index:960;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:none;
+  filter:drop-shadow(0 0 14px rgba(255,214,120,.95)) drop-shadow(0 0 30px rgba(255,190,80,.6));will-change:transform}
+.xmas-dust{position:fixed;z-index:955;border-radius:50%;pointer-events:none;will-change:transform,opacity;
+  animation:xmasDust var(--life,900ms) ease-out forwards}
+.xmas-card{position:fixed;left:22px;bottom:128px;z-index:952;width:min(360px,calc(100vw - 44px));overflow:hidden;
+  border-radius:20px;background:#fff;color:#0f1b2d;font-family:var(--font-sans,system-ui,sans-serif);
+  box-shadow:0 24px 60px rgba(11,22,40,.35),0 4px 12px rgba(11,22,40,.12);
+  opacity:0;transform:translateY(18px) scale(.95);transform-origin:46px 100%;pointer-events:none;
+  transition:opacity .4s ease,transform .55s cubic-bezier(.2,1.25,.35,1)}
+.xmas-card.is-open{opacity:1;transform:none;pointer-events:auto}
+.xmas-card__sky{position:relative;height:132px;padding:1.15rem 1.25rem;overflow:hidden;
+  background:radial-gradient(120% 140% at 80% 0%,#27406b 0%,#132544 45%,#0a1526 100%)}
+.xmas-card__sky::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,#b8862b,#f6d98f 30%,#fff3c4 50%,#f6d98f 70%,#b8862b)}
+.xmas-card__dot{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.2;
+  animation:xmasDot var(--d,3s) ease-in-out var(--delay,0s) infinite}
+.xmas-card__fall{position:absolute;top:-6px;width:4px;height:4px;border-radius:50%;
+  background:radial-gradient(circle,#fff6d6,#f6c453);opacity:0;animation:xmasFall var(--d,6s) linear var(--delay,0s) infinite}
+.xmas-card__eyebrow{position:relative;margin:0 0 .3rem;font-size:.68rem;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;color:#c9d6ea}
+.xmas-card__title{position:relative;margin:0;max-width:62%;font-family:var(--font-display,Georgia,serif);
+  font-size:1.85rem;line-height:1.05;font-weight:700;
+  background:linear-gradient(180deg,#fff6d6 0%,#f6d98f 45%,#e0a43a 100%);-webkit-background-clip:text;
+  background-clip:text;color:transparent;text-shadow:0 0 18px rgba(246,196,83,.25)}
+.xmas-card__scene{position:absolute;right:10px;bottom:6px;width:118px;height:118px}
+.xmas-card__scene .xmas__glint{animation-delay:1.5s}
+.xmas-card__close{position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;border:0;border-radius:50%;
+  background:rgba(255,255,255,.12);color:#fff;font-size:1.2rem;line-height:1;cursor:pointer}
+.xmas-card__close:hover{background:rgba(255,255,255,.24)}
+.xmas-card__body{padding:1rem 1.25rem 1.1rem}
+.xmas-card__line{margin:0 0 1rem;font-size:.95rem;line-height:1.55;color:#33415c;min-height:4.6em;transition:opacity .45s ease}
+.xmas-card__line.is-fading{opacity:0}
+.xmas-card__actions{display:flex;gap:.55rem;flex-wrap:wrap}
+.xmas-card__btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.65rem 1.1rem;
+  border-radius:999px;font-weight:600;font-size:.88rem;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
+.xmas-card__btn:hover{transform:translateY(-1px)}
+.xmas-card__btn--primary{background:var(--accent,#e8553d);color:#fff;box-shadow:0 8px 18px rgba(232,85,61,.3)}
+.xmas-card__btn--primary:hover{background:var(--accent-hover,#d4442d)}
+.xmas-card__btn--ghost{border:1.5px solid #d9dfe8;color:#0f1b2d}
+.xmas-card__btn--ghost:hover{border-color:#0f1b2d}
+.xmas-card__hide{display:block;margin:.85rem 0 0;padding:0;border:0;background:none;color:#7a8599;font-size:.76rem;
+  text-decoration:underline;cursor:pointer}
+body.menu-open .xmas,body.menu-open .xmas-card,
+body.sim-in-view .xmas,body.sim-in-view .xmas-card{opacity:0!important;pointer-events:none!important}
 @media (max-width:768px){
-  .xmas-star{left:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:68px;height:68px}
-  .xmas-bubble{left:12px;bottom:calc(164px + env(safe-area-inset-bottom))}
+  .xmas{left:10px;bottom:calc(80px + env(safe-area-inset-bottom));width:74px;height:74px}
+  .xmas__star{width:56px;height:56px;margin:-30px 0 0 -28px}
+  .xmas__tag{display:none}
+  .xmas-card{left:10px;right:10px;width:auto;max-width:420px;bottom:calc(164px + env(safe-area-inset-bottom))}
+  .xmas-card__sky{height:118px}
+  .xmas-card__title{font-size:1.6rem}
+  .xmas-card__scene{width:104px;height:104px}
 }
-@keyframes xmasBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
-@keyframes xmasGlow{0%,100%{opacity:.45}50%{opacity:.9}}
-@keyframes xmasBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-@keyframes xmasHat{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
-@keyframes xmasSparkle{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}
-  25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1) rotate(160deg)}}
+@keyframes xmasSpin{to{transform:rotate(360deg)}}
+@keyframes xmasHalo{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes xmasFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes xmasGlint{0%,62%{transform:translateX(-90px) skewX(-20deg)}80%,100%{transform:translateX(90px) skewX(-20deg)}}
+@keyframes xmasTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes xmasRipple{0%{opacity:.9;transform:scale(.85)}14%{opacity:0;transform:scale(1.9)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes xmasBurst{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(2.2)}}
+@keyframes xmasLand{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes xmasDust{0%{opacity:var(--o,1);transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--dx,0),var(--dy,14px)) scale(.2)}}
+@keyframes xmasDot{0%,100%{opacity:.15}50%{opacity:.95}}
+@keyframes xmasFall{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(150px)}}
 @media (prefers-reduced-motion:reduce){
-  .xmas-star,.xmas-bubble,.xmas-bubble__line{transition:none}
-  .xmas-star__body,.xmas-star__glow,.xmas-star__eyes,.xmas-star__hat{animation:none}
+  .xmas,.xmas-card,.xmas-card__line,.xmas__tag{transition:none}
+  .xmas__rays,.xmas__halo,.xmas__star,.xmas__glint,.xmas__twinkle,.xmas.is-idle .xmas__ring,
+  .xmas-card__dot,.xmas-card__fall{animation:none}
+  .xmas__twinkle,.xmas-card__fall{display:none}
 }`;
   const style = document.createElement('style');
   style.id = 'lol-xmas-style';
   style.textContent = css;
   document.head.appendChild(style);
 
-  /* ---------- The star (inline SVG) ---------- */
-  const starPath = (cx, cy, R, r) => {
-    const pts = [];
-    for (let i = 0; i < 10; i += 1) {
-      const a = (-90 + i * 36) * (Math.PI / 180);
-      const rad = i % 2 ? r : R;
-      pts.push(`${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`);
-    }
-    return `M${pts.join('L')}Z`;
-  };
-  const svg = `
-<svg class="xmas-star__body" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  /* ------------------------------------------------------------------ */
+  /* The faceted gold star (SVG)                                        */
+  /* ------------------------------------------------------------------ */
+  let uid = 0;
+  const starSvg = (cls) => {
+    uid += 1;
+    const id = `xmasStar${uid}`;
+    const cx = 50;
+    const cy = 53;
+    const R = 46;
+    const r = 19;
+    const pt = (deg, rad) => [cx + Math.cos((deg * Math.PI) / 180) * rad, cy + Math.sin((deg * Math.PI) / 180) * rad];
+    const outer = [0, 1, 2, 3, 4].map((i) => pt(-90 + i * 72, R));
+    const inner = [0, 1, 2, 3, 4].map((i) => pt(-54 + i * 72, r));
+    const light = (-125 * Math.PI) / 180; // light from the upper left
+    const shade = (a, b) => {
+      // facet colour from how much it faces the light
+      const mid = Math.atan2((a[1] + b[1]) / 2 - cy, (a[0] + b[0]) / 2 - cx);
+      const k = 0.5 + 0.5 * Math.cos(mid - light);
+      const lo = [201, 128, 36];
+      const hi = [255, 236, 170];
+      return `rgb(${lo.map((v, j) => Math.round(v + (hi[j] - v) * k)).join(',')})`;
+    };
+    const f = (p) => p.map((n) => n.toFixed(1)).join(',');
+    let facets = '';
+    outer.forEach((p, i) => {
+      const before = inner[(i + 4) % 5];
+      const after = inner[i];
+      // each point has a lit side and a shadowed side, like a cut ornament
+      facets += `<polygon points="${f([cx, cy])} ${f(before)} ${f(p)}" fill="${shade(before, p)}"/>`;
+      facets += `<polygon points="${f([cx, cy])} ${f(p)} ${f(after)}" fill="${shade(p, after)}" opacity=".93"/>`;
+    });
+    const outline = [];
+    outer.forEach((p, i) => { outline.push(f(p), f(inner[i])); });
+    return `
+<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
   <defs>
-    <radialGradient id="xmasGold" cx="45%" cy="40%" r="65%">
-      <stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#f7c95a"/><stop offset="1" stop-color="#e0922a"/>
-    </radialGradient>
-    <radialGradient id="xmasHalo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ffe9a6" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/>
-    </radialGradient>
+    <clipPath id="${id}c"><polygon points="${outline.join(' ')}"/></clipPath>
+    <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${id}h" cx="42%" cy="40%" r="40%"><stop offset="0" stop-color="#fffbe8" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>
   </defs>
-  <circle class="xmas-star__glow" cx="60" cy="66" r="56" fill="url(#xmasHalo)"/>
-  <path d="${starPath(60, 68, 47, 22)}" fill="url(#xmasGold)" stroke="#f0b441" stroke-width="9" stroke-linejoin="round"/>
-  <path d="${starPath(60, 68, 47, 22)}" fill="none" stroke="#fff6d6" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round" transform="translate(-1 -1)"/>
-  <g class="xmas-star__eyes">
-    <ellipse cx="50" cy="64" rx="4.2" ry="5.6" fill="#3a2410"/><ellipse cx="70" cy="64" rx="4.2" ry="5.6" fill="#3a2410"/>
-    <circle cx="51.6" cy="61.8" r="1.5" fill="#fff"/><circle cx="71.6" cy="61.8" r="1.5" fill="#fff"/>
+  <polygon points="${outline.join(' ')}" fill="#b9771f" stroke="#a8691a" stroke-width="3" stroke-linejoin="round"/>
+  ${facets}
+  <g clip-path="url(#${id}c)">
+    <circle cx="${cx}" cy="${cy}" r="26" fill="url(#${id}h)"/>
+    <rect class="xmas__glint" x="20" y="-10" width="22" height="130" fill="url(#${id}g)"/>
   </g>
-  <circle cx="43" cy="74" r="5" fill="#ff8676" opacity=".55"/><circle cx="77" cy="74" r="5" fill="#ff8676" opacity=".55"/>
-  <path d="M53 74 Q60 81 67 74" fill="none" stroke="#3a2410" stroke-width="3" stroke-linecap="round"/>
-  <g transform="rotate(-6 60 98)">
-    <path d="M42 89 L60 93.5 L78 89 L78 103 L60 107.5 L42 103 Z" fill="#b8322b"/>
-    <path d="M44 88 L60 92 L60 105 L44 101 Z" fill="#fffaf0"/><path d="M60 92 L76 88 L76 101 L60 105 Z" fill="#fff"/>
-    <path d="M47 92.5 L57 95 M47 96 L57 98.5 M63 95 L73 92.5 M63 98.5 L73 96" stroke="#c9b99a" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M60 92 L60 105" stroke="#d9cdb4" stroke-width="1"/>
-  </g>
-  <g class="xmas-star__hat">
-    <path d="M42 30 Q55 6 88 4 Q76 14 80 30 Z" fill="#d23a33"/>
-    <path d="M48 26 Q58 12 80 8" fill="none" stroke="#e85a52" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-    <rect x="38" y="26" width="46" height="10" rx="5" fill="#fff"/>
-    <circle cx="89" cy="5" r="6" fill="#fff"/>
-  </g>
+  <polygon points="${outline.join(' ')}" fill="none" stroke="#fff3c8" stroke-opacity=".7" stroke-width="1" stroke-linejoin="round"/>
 </svg>`;
+  };
+  const sparkleSvg = (cls, fill = '#fff6d6') => `<svg class="${cls}" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="${fill}"/></svg>`;
 
-  const star = document.createElement('button');
-  star.type = 'button';
-  star.className = 'xmas-star';
-  star.setAttribute('aria-label', 'Christmas message from Literacy of Love');
-  star.setAttribute('aria-expanded', 'false');
-  star.setAttribute('aria-controls', 'xmasBubble');
-  star.innerHTML = svg;
+  /* ------------------------------------------------------------------ */
+  /* Corner star + tag                                                  */
+  /* ------------------------------------------------------------------ */
+  const wrap = document.createElement('div');
+  wrap.className = 'xmas is-waiting';
+  wrap.innerHTML = `
+    <span class="xmas__rays" aria-hidden="true"></span>
+    <span class="xmas__halo" aria-hidden="true"></span>
+    <span class="xmas__burst" aria-hidden="true"></span>
+    <span class="xmas__ring" aria-hidden="true"></span>
+    <button type="button" class="xmas__badge" aria-label="Open our Christmas message" aria-expanded="false" aria-controls="xmasCard">
+      ${starSvg('xmas__star')}
+    </button>
+    ${sparkleSvg('xmas__twinkle xmas__twinkle--a')}
+    ${sparkleSvg('xmas__twinkle xmas__twinkle--b', '#ffe08a')}
+    ${sparkleSvg('xmas__twinkle xmas__twinkle--c')}
+    <button type="button" class="xmas__tag" tabindex="-1" aria-hidden="true">Merry Christmas</button>`;
 
-  /* ---------- The message bubble ---------- */
-  const bubble = document.createElement('div');
-  bubble.className = 'xmas-bubble';
-  bubble.id = 'xmasBubble';
-  bubble.setAttribute('role', 'dialog');
-  bubble.setAttribute('aria-label', 'Christmas message');
-  const cta = onDonatePage
-    ? '<a class="xmas-bubble__cta" href="sponsorship.html">Sponsor a child</a>'
-    : '<a class="xmas-bubble__cta" href="donate.html"><span aria-hidden="true">♥</span> Give hope</a>';
-  bubble.innerHTML = `
-    <button type="button" class="xmas-bubble__close" aria-label="Close Christmas message">×</button>
-    <p class="xmas-bubble__kicker">Merry Christmas!</p>
-    <p class="xmas-bubble__line" aria-live="polite"></p>
-    <div class="xmas-bubble__actions">
-      ${cta}
-      <button type="button" class="xmas-bubble__hide">Hide the star</button>
+  /* ------------------------------------------------------------------ */
+  /* The Christmas card                                                 */
+  /* ------------------------------------------------------------------ */
+  const card = document.createElement('div');
+  card.className = 'xmas-card';
+  card.id = 'xmasCard';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', 'Christmas message from Literacy of Love');
+  let sky = '';
+  for (let i = 0; i < 22; i += 1) {
+    sky += `<span class="xmas-card__dot" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;--d:${(2 + Math.random() * 3).toFixed(1)}s;--delay:${(Math.random() * 3).toFixed(1)}s"></span>`;
+  }
+  for (let i = 0; i < 9; i += 1) {
+    sky += `<span class="xmas-card__fall" style="left:${(8 + Math.random() * 84).toFixed(1)}%;--d:${(5 + Math.random() * 4).toFixed(1)}s;--delay:${(Math.random() * 6).toFixed(1)}s"></span>`;
+  }
+  const actions = onDonatePage
+    ? '<a class="xmas-card__btn xmas-card__btn--primary" href="sponsorship.html">Sponsor a child</a>'
+    : `<a class="xmas-card__btn xmas-card__btn--primary" href="donate.html"><span aria-hidden="true">♥</span> Give hope</a>
+       <a class="xmas-card__btn xmas-card__btn--ghost" href="sponsorship.html">Sponsor a child</a>`;
+  card.innerHTML = `
+    <div class="xmas-card__sky">
+      ${sky}
+      <p class="xmas-card__eyebrow">Christmas ${season} · Literacy of Love</p>
+      <h2 class="xmas-card__title">Merry Christmas</h2>
+      <svg class="xmas-card__scene" viewBox="0 0 120 120" aria-hidden="true">
+        <defs><linearGradient id="xmasBeam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe7a1" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a1" stop-opacity="0"/></linearGradient></defs>
+        <path d="M60 34 L22 100 L98 100 Z" fill="url(#xmasBeam)"/>
+        <path d="M18 98 Q39 88 60 97 Q81 88 102 98 L102 104 Q81 95 60 104 Q39 95 18 104 Z" fill="none" stroke="#f6d98f" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M60 97 L60 104 M26 96.5 Q40 91 55 96 M65 96 Q80 91 94 96.5" fill="none" stroke="#f6d98f" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+        <g transform="translate(36 6) scale(.48)">${starSvg('').replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '')}</g>
+      </svg>
+    </div>
+    <button type="button" class="xmas-card__close" aria-label="Close Christmas message">×</button>
+    <div class="xmas-card__body">
+      <p class="xmas-card__line" aria-live="polite"></p>
+      <div class="xmas-card__actions">${actions}</div>
+      <button type="button" class="xmas-card__hide">Hide the star for this season</button>
     </div>`;
 
-  document.body.append(bubble, star);
-  const lineEl = bubble.querySelector('.xmas-bubble__line');
+  document.body.append(card, wrap);
+  const badge = wrap.querySelector('.xmas__badge');
+  const tag = wrap.querySelector('.xmas__tag');
+  const lineEl = card.querySelector('.xmas-card__line');
 
-  /* ---------- Behaviour ---------- */
+  /* ------------------------------------------------------------------ */
+  /* Behaviour                                                          */
+  /* ------------------------------------------------------------------ */
   let lineIndex = Math.floor(Math.random() * LINES.length);
   lineEl.textContent = LINES[lineIndex];
   let rotateTimer = 0;
@@ -183,76 +291,118 @@ body.sim-in-view .xmas-star,body.sim-in-view .xmas-bubble{opacity:0!important;po
     window.setTimeout(() => {
       lineEl.textContent = LINES[lineIndex];
       lineEl.classList.remove('is-fading');
-    }, 400);
-  };
-
-  const sparkle = (count = 7) => {
-    if (reduceMotion || document.hidden) return;
-    const box = star.getBoundingClientRect();
-    if (!box.width) return;
-    const colours = ['#ffd766', '#fff3c4', '#ffb347', '#ffffff', '#f7c95a'];
-    for (let i = 0; i < count; i += 1) {
-      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      s.setAttribute('viewBox', '0 0 20 20');
-      s.setAttribute('class', 'xmas-sparkle');
-      s.setAttribute('aria-hidden', 'true');
-      s.innerHTML = `<path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" fill="${colours[i % colours.length]}"/>`;
-      const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
-      const dist = 38 + Math.random() * 46;
-      s.style.left = `${box.left + box.width / 2 - 7}px`;
-      s.style.top = `${box.top + box.height * 0.45 - 7}px`;
-      s.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-      s.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
-      s.style.animationDelay = `${i * 45}ms`;
-      document.body.appendChild(s);
-      window.setTimeout(() => s.remove(), 1400 + i * 45);
-    }
+    }, 450);
   };
 
   const setOpen = (value, { auto = false } = {}) => {
     open = value;
-    bubble.classList.toggle('is-open', open);
-    star.setAttribute('aria-expanded', String(open));
+    card.classList.toggle('is-open', open);
+    wrap.classList.toggle('is-open', open);
+    badge.setAttribute('aria-expanded', String(open));
     window.clearInterval(rotateTimer);
     window.clearTimeout(autoCloseTimer);
     if (open) {
-      sparkle(9);
       rotateTimer = window.setInterval(nextLine, 7000);
-      if (auto) autoCloseTimer = window.setTimeout(() => setOpen(false), 16000);
+      if (auto) autoCloseTimer = window.setTimeout(() => setOpen(false), 18000);
+    }
+  };
+  const toggle = () => {
+    if (!open) nextLine();
+    setOpen(!open);
+  };
+
+  badge.addEventListener('click', toggle);
+  tag.addEventListener('click', toggle);
+  card.querySelector('.xmas-card__close').addEventListener('click', () => {
+    setOpen(false);
+    badge.focus();
+  });
+  card.querySelector('.xmas-card__hide').addEventListener('click', () => {
+    store('localStorage', HIDE_KEY, String(season));
+    setOpen(false);
+    wrap.classList.add('is-waiting');
+    window.setTimeout(() => { wrap.remove(); card.remove(); }, 600);
+    if (typeof window.showNotification === 'function') window.showNotification('Christmas star hidden. Merry Christmas!');
+  });
+  ['pointerenter', 'focusin'].forEach((t) => card.addEventListener(t, () => window.clearTimeout(autoCloseTimer)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) setOpen(false); });
+
+  /* Settle into the corner (with a burst of light after a flight) */
+  const arrive = (landed) => {
+    wrap.classList.remove('is-waiting');
+    if (landed) {
+      wrap.classList.add('is-landing');
+      window.setTimeout(() => wrap.classList.remove('is-landing'), 1000);
+    }
+    window.setTimeout(() => wrap.classList.add('is-idle'), landed ? 900 : 400);
+    if (firstPage) {
+      store('sessionStorage', GREET_KEY, '1');
+      window.setTimeout(() => setOpen(true, { auto: true }), landed ? 450 : 900);
     }
   };
 
-  star.addEventListener('click', () => {
-    if (!open) nextLine();
-    setOpen(!open);
-  });
-  bubble.querySelector('.xmas-bubble__close').addEventListener('click', () => {
-    setOpen(false);
-    star.focus();
-  });
-  bubble.querySelector('.xmas-bubble__hide').addEventListener('click', () => {
-    store('localStorage', HIDE_KEY, String(season));
-    setOpen(false);
-    star.classList.remove('is-in');
-    window.setTimeout(() => { star.remove(); bubble.remove(); }, 600);
-    if (typeof window.showNotification === 'function') window.showNotification('Christmas star hidden. Merry Christmas!');
-  });
-  // Reading the message keeps it open
-  ['pointerenter', 'focusin'].forEach((t) => bubble.addEventListener(t, () => window.clearTimeout(autoCloseTimer)));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) setOpen(false); });
+  /* The shooting-star entrance: an arc across the screen with a trail of light */
+  const fly = () => {
+    const target = wrap.getBoundingClientRect();
+    const ex = target.left + target.width / 2;
+    const ey = target.top + target.height / 2;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const sx = vw + 50;
+    const sy = Math.max(90, vh * 0.16);
+    const qx = vw * 0.42;
+    const qy = Math.max(70, vh * 0.08);
+    const flyer = document.createElement('div');
+    flyer.className = 'xmas-flyer';
+    flyer.innerHTML = starSvg('');
+    flyer.firstElementChild.style.cssText = 'width:100%;height:100%;display:block';
+    document.body.appendChild(flyer);
+    const duration = vw < 600 ? 1350 : 1750;
+    const t0 = performance.now();
+    let lastX = sx;
+    let lastY = sy;
+    const colours = ['#fff8dc', '#ffe08a', '#f6c453', '#ffffff', '#ffd36b'];
+    const step = (now) => {
+      const raw = Math.min(1, (now - t0) / duration);
+      const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - ((-2 * raw + 2) ** 3) / 2;
+      const u = 1 - t;
+      const x = u * u * sx + 2 * u * t * qx + t * t * ex;
+      const y = u * u * sy + 2 * u * t * qy + t * t * ey;
+      const scale = 0.75 + Math.sin(raw * Math.PI) * 0.45;
+      flyer.style.transform = `translate(${x}px, ${y}px) rotate(${raw * -540}deg) scale(${scale})`;
+      // trail of light along the path
+      const dist = Math.hypot(x - lastX, y - lastY);
+      const count = Math.min(5, Math.ceil(dist / 9));
+      for (let i = 0; i < count; i += 1) {
+        const k = i / count;
+        const dot = document.createElement('span');
+        const size = 2 + Math.random() * (raw < 0.85 ? 6 : 4);
+        const c = colours[Math.floor(Math.random() * colours.length)];
+        dot.className = 'xmas-dust';
+        dot.style.cssText = `left:${lastX + (x - lastX) * k + (Math.random() - 0.5) * 10}px;top:${lastY + (y - lastY) * k + (Math.random() - 0.5) * 10}px;`
+          + `width:${size}px;height:${size}px;background:${c};box-shadow:0 0 ${size * 2}px ${c};`
+          + `--dx:${((Math.random() - 0.5) * 26).toFixed(1)}px;--dy:${(8 + Math.random() * 24).toFixed(1)}px;`
+          + `--life:${Math.round(700 + Math.random() * 600)}ms;--o:${(0.6 + Math.random() * 0.4).toFixed(2)}`;
+        document.body.appendChild(dot);
+        window.setTimeout(() => dot.remove(), 1400);
+      }
+      lastX = x;
+      lastY = y;
+      if (raw < 1) {
+        requestAnimationFrame(step);
+      } else {
+        flyer.remove();
+        arrive(true);
+      }
+    };
+    requestAnimationFrame(step);
+  };
 
-  // Arrive, then greet once per visit
-  window.setTimeout(() => {
-    star.classList.add('is-in');
-    window.setTimeout(() => sparkle(), 500);
-  }, reduceMotion ? 0 : 1200);
-  if (store('sessionStorage', GREET_KEY) !== '1') {
-    window.setTimeout(() => {
-      if (!document.body.contains(star)) return;
-      store('sessionStorage', GREET_KEY, '1');
-      setOpen(true, { auto: true });
-    }, 3800);
-  }
-  // A little twinkle now and then
-  if (!reduceMotion) window.setInterval(() => { if (!open) sparkle(4); }, 9000);
+  const start = () => {
+    const hiddenHere = document.body.classList.contains('sim-in-view') || document.body.classList.contains('menu-open');
+    if (firstPage && !reduceMotion && !document.hidden && !hiddenHere) fly();
+    else arrive(false);
+  };
+  // two frames so the page has painted before the entrance begins
+  requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(start, firstPage ? 250 : 0)));
 })();
